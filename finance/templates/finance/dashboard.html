@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Дашборд · Финансы</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0; padding: 20px; background: #f5f6f8; color: #222;
+        }
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px;
+        }
+        h1 { margin: 0; font-size: 24px; }
+        .nav-link { color: #0066cc; text-decoration: none; font-weight: 500; }
+        .nav-link:hover { text-decoration: underline; }
+        section {
+            background: #fff; border-radius: 8px; padding: 20px;
+            margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+        h2 { margin: 0 0 16px; font-size: 18px; }
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        .card {
+            border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px;
+            background: #fafbfc;
+        }
+        .card-name { font-size: 13px; color: #555; margin-bottom: 6px; }
+        .card-balance { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .pos { color: #059669; }
+        .neg { color: #dc2626; }
+        .total-row {
+            display: flex; justify-content: space-between; align-items: baseline;
+            margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb;
+        }
+        .total-label { font-weight: 600; }
+        .total-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .chart-container { position: relative; height: 320px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eef0f2; }
+        th {
+            background: #f9fafb; font-weight: 600; font-size: 13px; color: #555;
+            position: sticky; top: 0;
+        }
+        td.num { text-align: right; font-variant-numeric: tabular-nums; }
+        td.income { color: #059669; }
+        td.expense { color: #dc2626; }
+        .empty { color: #888; font-style: italic; }
+        .table-wrap { max-height: 500px; overflow-y: auto; border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Дашборд</h1>
+        <a href="/admin/" class="nav-link">Админка →</a>
+    </header>
+
+    <section>
+        <h2>Остатки по счетам</h2>
+        {% if balances %}
+            <div class="cards">
+                {% for b in balances %}
+                    <div class="card">
+                        <div class="card-name">{{ b.account }}</div>
+                        <div class="card-balance {% if b.balance < 0 %}neg{% else %}pos{% endif %}">
+                            {{ b.balance|floatformat:2 }} ₽
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="total-row">
+                <span class="total-label">Итого:</span>
+                <span class="total-value {% if total_balance < 0 %}neg{% else %}pos{% endif %}">
+                    {{ total_balance|floatformat:2 }} ₽
+                </span>
+            </div>
+        {% else %}
+            <p class="empty">Счетов пока нет.</p>
+        {% endif %}
+    </section>
+
+    <section>
+        <h2>Доходы и расходы по месяцам</h2>
+        {% if chart_data.labels %}
+            <div class="chart-container">
+                <canvas id="monthly-chart"></canvas>
+            </div>
+        {% else %}
+            <p class="empty">Нет операций для отображения.</p>
+        {% endif %}
+    </section>
+
+    <section>
+        <h2>Месяц × категория</h2>
+        {% if monthly %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Месяц</th>
+                            <th>Категория</th>
+                            <th class="num">Доход</th>
+                            <th class="num">Расход</th>
+                            <th class="num">Итог</th>
+                            <th class="num">Опер.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in monthly %}
+                            <tr>
+                                <td>{{ row.month|date:"Y-m" }}</td>
+                                <td>{{ row.category }}</td>
+                                <td class="num income">{{ row.income|floatformat:2 }}</td>
+                                <td class="num expense">{{ row.expense|floatformat:2 }}</td>
+                                <td class="num">{{ row.net|floatformat:2 }}</td>
+                                <td class="num">{{ row.operations_count }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty">Нет данных по категориям.</p>
+        {% endif %}
+    </section>
+
+    {{ chart_data|json_script:"chart-data" }}
+    <script>
+        const raw = JSON.parse(document.getElementById('chart-data').textContent);
+        if (raw.labels && raw.labels.length > 0) {
+            new Chart(document.getElementById('monthly-chart'), {
+                type: 'bar',
+                data: {
+                    labels: raw.labels,
+                    datasets: [
+                        {
+                            label: 'Доходы',
+                            data: raw.income,
+                            backgroundColor: 'rgba(5, 150, 105, 0.7)',
+                            borderColor: 'rgb(5, 150, 105)',
+                            borderWidth: 1,
+                        },
+                        {
+                            label: 'Расходы',
+                            data: raw.expense,
+                            backgroundColor: 'rgba(220, 38, 38, 0.7)',
+                            borderColor: 'rgb(220, 38, 38)',
+                            borderWidth: 1,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString('ru-RU')} ₽`,
+                            },
+                        },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: (v) => v.toLocaleString('ru-RU') + ' ₽',
+                            },
+                        },
+                    },
+                },
+            });
+        }
+    </script>
+</body>
+</html>

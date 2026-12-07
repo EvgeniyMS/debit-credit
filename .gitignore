@@ -1,0 +1,30 @@
+# Виртуальное окружение
+venv/
+.venv/
+env/
+
+# Python-кэш и скомпилированные файлы
+__pycache__/
+*.py[cod]
+*.so
+
+# Переменные окружения и секреты (пароли!)
+.env
+.env.local
+*.env
+
+# База данных SQLite (если бы использовалась)
+db.sqlite3
+db.sqlite3-journal
+
+# Статика и медиа (генерируются, не нужно хранить в Git)
+/staticfiles/
+/media/
+
+# Логи
+*.log
+
+# Файлы IDE и ОС
+.idea/
+.vscode/
+.DS_Store
