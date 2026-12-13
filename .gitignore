@@ -28,3 +28,6 @@ db.sqlite3-journal
 .idea/
 .vscode/
 .DS_Store
+
+# экспорт из ДебитКредит 2026.xlxs
+operations.csv
