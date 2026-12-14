@@ -1,7 +1,7 @@
 # pip install psycopg2-binary
 import csv
 from datetime import datetime
-import psycopg2
+import psycopg
 
 DB = dict(host="localhost", port=5432, dbname="debitcredit", user="evgeniy", password="?????")
 CSV_PATH = "operations.csv"
@@ -34,7 +34,7 @@ def parse_date(s):
 
 
 def main():
-    conn = psycopg2.connect(**DB)
+    conn = psycopg.connect(**DB)
     cur = conn.cursor()
 
     def get_or_create(table, name):
