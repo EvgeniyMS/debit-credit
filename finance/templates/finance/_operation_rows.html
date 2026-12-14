@@ -19,6 +19,7 @@
     </td>
 
     <td class="num {% if op.sum < 0 %}neg{% else %}pos{% endif %}">{{ op.sum|floatformat:"2g" }}</td>
+    <td style="font-size: 13px; color: #555; max-width: 200px;">{{ op.notes|default_if_none:"" }}</td>
     <td class="actions-cell">
         <button class="btn btn-secondary btn-sm edit-btn" 
                 data-id="{{ op.id }}"

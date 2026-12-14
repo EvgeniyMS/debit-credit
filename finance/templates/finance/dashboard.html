@@ -85,6 +85,39 @@
         {% endif %}
     </section>
 
+        <!-- НОВЫЙ БЛОК: Последние операции -->
+    <section>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h2 style="margin: 0;">Последние операции</h2>
+            <button class="btn btn-primary" onclick="openModal()">+ Добавить</button>
+        </div>
+
+        <div class="table-wrap" id="operations-table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Категория</th>
+                        <th>Детали</th>
+                        <th>Счета и суммы</th>
+                        <th class="num">Итог (₽)</th>
+                        <th>Примечание</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+        <tbody id="operations-tbody">
+            {% include 'finance/_operation_rows.html' %}
+            {% if recent_operations %}
+                <tr id="sentinel"><td colspan="7" style="text-align: center; color: #888; padding: 15px;">Загрузка...</td></tr>
+            {% else %}
+                <tr><td colspan="7" class="empty">Нет операций</td></tr>
+            {% endif %}
+        </tbody>
+            </table>
+        </div>        
+    </section>
+
     <section>
         <h2>Доходы и расходы по месяцам</h2>
         {% if chart_data.labels %}
@@ -128,38 +161,6 @@
         {% else %}
             <p class="empty">Нет данных по категориям.</p>
         {% endif %}
-    </section>
-
-    <!-- НОВЫЙ БЛОК: Последние операции -->
-    <section>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h2 style="margin: 0;">Последние операции</h2>
-            <button class="btn btn-primary" onclick="openModal()">+ Добавить</button>
-        </div>
-
-        <div class="table-wrap" id="operations-table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Дата</th>
-                        <th>Категория</th>
-                        <th>Детали</th>
-                        <th>Счета и суммы</th>
-                        <th class="num">Итог (₽)</th>
-                        <th>Действия</th>
-                    </tr>
-                </thead>
-                <tbody>
-        <tbody id="operations-tbody">
-            {% include 'finance/_operation_rows.html' %}
-            {% if recent_operations %}
-                <tr id="sentinel"><td colspan="6" style="text-align: center; color: #888; padding: 15px;">Загрузка...</td></tr>
-            {% else %}
-                <tr><td colspan="6" class="empty">Нет операций</td></tr>
-            {% endif %}
-        </tbody>
-            </table>
-        </div>        
     </section>
 
     <!-- МОДАЛЬНОЕ ОКНО (ФОРМА) -->
