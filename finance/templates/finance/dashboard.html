@@ -1,3 +1,4 @@
+{% load l10n %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -7,53 +8,51 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
         * { box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            margin: 0; padding: 20px; background: #f5f6f8; color: #222;
-        }
-        header {
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 20px;
-        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 20px; background: #f5f6f8; color: #222; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         h1 { margin: 0; font-size: 24px; }
         .nav-link { color: #0066cc; text-decoration: none; font-weight: 500; }
         .nav-link:hover { text-decoration: underline; }
-        section {
-            background: #fff; border-radius: 8px; padding: 20px;
-            margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-        }
+        section { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
         h2 { margin: 0 0 16px; font-size: 18px; }
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-            gap: 12px;
-        }
-        .card {
-            border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px;
-            background: #fafbfc;
-        }
+        
+        /* Стили для карточек счетов */
+        .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+        .card { border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; background: #fafbfc; }
         .card-name { font-size: 13px; color: #555; margin-bottom: 6px; }
         .card-balance { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
         .pos { color: #059669; }
         .neg { color: #dc2626; }
-        .total-row {
-            display: flex; justify-content: space-between; align-items: baseline;
-            margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb;
-        }
+        .total-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
         .total-label { font-weight: 600; }
         .total-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        
+        /* Стили для графиков и таблиц */
         .chart-container { position: relative; height: 320px; }
         table { width: 100%; border-collapse: collapse; font-size: 14px; }
         th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eef0f2; }
-        th {
-            background: #f9fafb; font-weight: 600; font-size: 13px; color: #555;
-            position: sticky; top: 0;
-        }
+        th { background: #f9fafb; font-weight: 600; font-size: 13px; color: #555; position: sticky; top: 0; }
         td.num { text-align: right; font-variant-numeric: tabular-nums; }
         td.income { color: #059669; }
         td.expense { color: #dc2626; }
         .empty { color: #888; font-style: italic; }
         .table-wrap { max-height: 500px; overflow-y: auto; border-radius: 6px; }
+        
+        /* Стили для модального окна */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: #fff; padding: 20px; border-radius: 8px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+        .form-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .form-group { flex: 1; display: flex; flex-direction: column; }
+        .form-group label { font-size: 12px; color: #555; margin-bottom: 4px; }
+        .form-group input, .form-group select, .form-group textarea { padding: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; width: 100%; }
+        .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; }
+        .btn-primary { background: #0066cc; color: #fff; }
+        .btn-danger { background: #dc2626; color: #fff; }
+        .btn-sm { padding: 4px 8px; font-size: 12px; }
+        .btn-secondary { background: #eee; color: #333; }
+        .actions-cell { display: flex; gap: 4px; }
+        .errorlist { color: #dc2626; font-size: 12px; list-style: none; padding: 0; margin: 4px 0; }
     </style>
 </head>
 <body>
@@ -70,7 +69,7 @@
                     <div class="card">
                         <div class="card-name">{{ b.account }}</div>
                         <div class="card-balance {% if b.balance < 0 %}neg{% else %}pos{% endif %}">
-                            {{ b.balance|floatformat:2 }} ₽
+                            {{ b.balance|floatformat:"2g" }} ₽
                         </div>
                     </div>
                 {% endfor %}
@@ -78,7 +77,7 @@
             <div class="total-row">
                 <span class="total-label">Итого:</span>
                 <span class="total-value {% if total_balance < 0 %}neg{% else %}pos{% endif %}">
-                    {{ total_balance|floatformat:2 }} ₽
+                    {{ total_balance|floatformat:"2g" }} ₽
                 </span>
             </div>
         {% else %}
@@ -117,9 +116,9 @@
                             <tr>
                                 <td>{{ row.month|date:"Y-m" }}</td>
                                 <td>{{ row.category }}</td>
-                                <td class="num income">{{ row.income|floatformat:2 }}</td>
-                                <td class="num expense">{{ row.expense|floatformat:2 }}</td>
-                                <td class="num">{{ row.net|floatformat:2 }}</td>
+                                <td class="num income">{{ row.income|floatformat:"2g" }}</td>
+                                <td class="num expense">{{ row.expense|floatformat:"2g" }}</td>
+                                <td class="num">{{ row.net|floatformat:"2g" }}</td>
                                 <td class="num">{{ row.operations_count }}</td>
                             </tr>
                         {% endfor %}
@@ -131,53 +130,215 @@
         {% endif %}
     </section>
 
+    <!-- НОВЫЙ БЛОК: Последние операции -->
+    <section>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h2 style="margin: 0;">Последние операции</h2>
+            <button class="btn btn-primary" onclick="openModal()">+ Добавить</button>
+        </div>
+
+        <div class="table-wrap" id="operations-table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Категория</th>
+                        <th>Детали</th>
+                        <th>Счета и суммы</th>
+                        <th class="num">Итог (₽)</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+        <tbody id="operations-tbody">
+            {% include 'finance/_operation_rows.html' %}
+            {% if recent_operations %}
+                <tr id="sentinel"><td colspan="6" style="text-align: center; color: #888; padding: 15px;">Загрузка...</td></tr>
+            {% else %}
+                <tr><td colspan="6" class="empty">Нет операций</td></tr>
+            {% endif %}
+        </tbody>
+            </table>
+        </div>        
+    </section>
+
+    <!-- МОДАЛЬНОЕ ОКНО (ФОРМА) -->
+    <div class="modal-overlay" id="operationModal">
+        <div class="modal-content">
+            <h2 id="modalTitle" style="margin-top:0;">Новая операция</h2>
+            <form method="post" id="operationForm">
+                {% csrf_token %}
+                <input type="hidden" name="operation_id" id="operationId" value="">
+                
+                <div class="form-row">
+                    <div class="form-group"><label>Дата</label>{{ form.date }}</div>
+                    <div class="form-group"><label>Категория</label>{{ form.category }}</div>
+                    <div class="form-group"><label>Детали</label>{{ form.details }}</div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group"><label>Основной счет</label>{{ form.account }}</div>
+                    <div class="form-group"><label>Сумма (₽)</label>{{ form.value }}</div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group"><label>Доп. счет 1</label>{{ form.account_1 }}</div>
+                    <div class="form-group"><label>Сумма 1 (₽)</label>{{ form.value_1 }}</div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Доп. счет 2</label>{{ form.account_2 }}</div>
+                    <div class="form-group"><label>Сумма 2 (₽)</label>{{ form.value_2 }}</div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Доп. счет 3</label>{{ form.account_3 }}</div>
+                    <div class="form-group"><label>Сумма 3 (₽)</label>{{ form.value_3 }}</div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label>Примечание</label>{{ form.notes }}
+                </div>
+
+                {% if form.errors %}
+                    <div style="color: #dc2626; margin-bottom: 10px;">
+                        <strong>Ошибки:</strong>
+                        <ul class="errorlist">
+                            {% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+                            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     {{ chart_data|json_script:"chart-data" }}
-    <script>
-        const raw = JSON.parse(document.getElementById('chart-data').textContent);
-        if (raw.labels && raw.labels.length > 0) {
-            new Chart(document.getElementById('monthly-chart'), {
-                type: 'bar',
-                data: {
-                    labels: raw.labels,
-                    datasets: [
-                        {
-                            label: 'Доходы',
-                            data: raw.income,
-                            backgroundColor: 'rgba(5, 150, 105, 0.7)',
-                            borderColor: 'rgb(5, 150, 105)',
-                            borderWidth: 1,
-                        },
-                        {
-                            label: 'Расходы',
-                            data: raw.expense,
-                            backgroundColor: 'rgba(220, 38, 38, 0.7)',
-                            borderColor: 'rgb(220, 38, 38)',
-                            borderWidth: 1,
-                        },
-                    ],
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'top' },
-                        tooltip: {
-                            callbacks: {
-                                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString('ru-RU')} ₽`,
-                            },
-                        },
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                callback: (v) => v.toLocaleString('ru-RU') + ' ₽',
-                            },
-                        },
-                    },
-                },
+<script>
+    // 1. Инициализация графика (оставляем как было)
+    const raw = JSON.parse(document.getElementById('chart-data').textContent);
+    if (raw.labels && raw.labels.length > 0) {
+        new Chart(document.getElementById('monthly-chart'), {
+            type: 'bar',
+            data: {
+                labels: raw.labels,
+                datasets: [
+                    { label: 'Доходы', data: raw.income, backgroundColor: 'rgba(5, 150, 105, 0.7)' },
+                    { label: 'Расходы', data: raw.expense, backgroundColor: 'rgba(220, 38, 38, 0.7)' },
+                ],
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+    }
+
+    // 2. Управление модальным окном
+    const modal = document.getElementById('operationModal');
+    const form = document.getElementById('operationForm');
+    
+    function openModal() {
+        document.getElementById('modalTitle').innerText = 'Новая операция';
+        form.reset();
+        document.getElementById('operationId').value = '';
+        modal.classList.add('active');
+    }
+
+    function closeModal() {
+        modal.classList.remove('active');
+    }
+
+    // 3. Обработка кликов по ВСЕМУ документу (делегирование)
+    document.addEventListener('click', function(e) {
+        // Ищем, был ли клик по кнопке с классом .edit-btn
+        const btn = e.target.closest('.edit-btn');
+        if (!btn) return; // Если нет, игнорируем
+
+        // Заполняем форму
+        document.getElementById('modalTitle').innerText = 'Редактирование операции';
+        document.getElementById('operationId').value = btn.dataset.id;
+        
+        form.querySelector('[name="date"]').value = btn.dataset.date;
+        form.querySelector('[name="category"]').value = btn.dataset.category;
+        form.querySelector('[name="details"]').value = btn.dataset.details;
+        
+        form.querySelector('[name="account"]').value = btn.dataset.account;
+        form.querySelector('[name="value"]').value = btn.dataset.value;
+        
+        form.querySelector('[name="account_1"]').value = btn.dataset.account1;
+        form.querySelector('[name="value_1"]').value = btn.dataset.value1;
+        
+        form.querySelector('[name="account_2"]').value = btn.dataset.account2;
+        form.querySelector('[name="value_2"]').value = btn.dataset.value2;
+        
+        form.querySelector('[name="account_3"]').value = btn.dataset.account3;
+        form.querySelector('[name="value_3"]').value = btn.dataset.value3;
+        
+        form.querySelector('[name="notes"]').value = btn.dataset.notes;
+        
+        modal.classList.add('active');
+    });
+
+    // 4. Открыть модалку с ошибками валидации, если страница перезагрузилась после неудачного сохранения
+    {% if form.errors %}
+        modal.classList.add('active');
+    {% endif %}
+        // --- ЛОГИКА БЕСКОНЕЧНОГО СКРОЛЛА ---
+        let offset = {{ recent_operations|length }};
+        let isLoading = false;
+        let hasMoreData = {% if recent_operations %}true{% else %}false{% endif %};
+        
+        const sentinel = document.getElementById('sentinel');
+        const tableWrap = document.getElementById('operations-table-wrap'); // <-- ИСПОЛЬЗУЕМ ID
+
+        if (sentinel && tableWrap) {
+            const observer = new IntersectionObserver(entries => {
+                if (entries[0].isIntersecting && !isLoading && hasMoreData) {
+                    console.log("Дошли до конца, загружаем..."); // Для отладки
+                    loadMoreData();
+                }
+            }, { 
+                root: tableWrap, 
+                rootMargin: '100px' 
             });
+            
+            observer.observe(sentinel);
+        } else {
+            console.error("Не найден sentinel или tableWrap!");
         }
-    </script>
+
+        function loadMoreData() {
+            isLoading = true;
+            const tbody = document.getElementById('operations-tbody');
+            
+            fetch(`/operations/load-more/?offset=${offset}`)
+                .then(response => {
+                    if (!response.ok) {
+                        console.error("Ошибка сервера:", response.status);
+                        throw new Error('Ошибка сети');
+                    }
+                    return response.text();
+                })
+                .then(html => {
+                    console.log("Получен HTML:", html.substring(0, 100) + "..."); // Смотрим первые 100 символов
+                    
+                    if (html.trim() === '') {
+                        hasMoreData = false;
+                        if (sentinel) sentinel.remove();
+                        console.log("Данные закончились");
+                    } else {
+                        sentinel.insertAdjacentHTML('beforebegin', html);
+                        const newRowsCount = (html.match(/<tr>/g) || []).length;
+                        offset += newRowsCount;
+                        isLoading = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка при загрузке:', error);
+                    isLoading = false;
+                });
+        }
+</script>
 </body>
 </html>

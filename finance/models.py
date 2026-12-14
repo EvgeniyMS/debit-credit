@@ -1,9 +1,6 @@
 from django.db import models
-
-from django.db import models
 from django.db.models import F
 from django.db.models.functions import Coalesce
-
 
 class Category(models.Model):
     id = models.BigAutoField(primary_key=True)

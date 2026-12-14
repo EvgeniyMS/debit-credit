@@ -1,0 +1,46 @@
+{% load l10n %}
+{% for op in recent_operations %}
+<tr>
+    <td>{{ op.date|date:"Y-m-d" }}</td>
+    <td>{{ op.category.name }}</td>
+    <td>{{ op.details.name }}</td>
+    
+    <td style="font-size: 13px; line-height: 1.4;">
+        <div>{{ op.account.name }}: <span class="{% if op.value < 0 %}neg{% else %}pos{% endif %}">{{ op.value|floatformat:"2g" }}</span></div>
+        {% if op.account_1 %}
+            <div>{{ op.account_1.name }}: <span class="{% if op.value_1 < 0 %}neg{% else %}pos{% endif %}">{{ op.value_1|floatformat:"2g" }}</span></div>
+        {% endif %}
+        {% if op.account_2 %}
+            <div>{{ op.account_2.name }}: <span class="{% if op.value_2 < 0 %}neg{% else %}pos{% endif %}">{{ op.value_2|floatformat:"2g" }}</span></div>
+        {% endif %}
+        {% if op.account_3 %}
+            <div>{{ op.account_3.name }}: <span class="{% if op.value_3 < 0 %}neg{% else %}pos{% endif %}">{{ op.value_3|floatformat:"2g" }}</span></div>
+        {% endif %}
+    </td>
+
+    <td class="num {% if op.sum < 0 %}neg{% else %}pos{% endif %}">{{ op.sum|floatformat:"2g" }}</td>
+    <td class="actions-cell">
+        <button class="btn btn-secondary btn-sm edit-btn" 
+                data-id="{{ op.id }}"
+                data-date="{{ op.date|date:'Y-m-d' }}"
+                data-category="{{ op.category.id }}"
+                data-details="{{ op.details.id }}"
+                data-account="{{ op.account.id }}"
+                data-value="{{ op.value|unlocalize }}"
+                data-account1="{{ op.account_1.id|default_if_none:'' }}"
+                data-value1="{{ op.value_1|default_if_none:''|unlocalize }}"
+                data-account2="{{ op.account_2.id|default_if_none:'' }}"
+                data-value2="{{ op.value_2|default_if_none:''|unlocalize }}"
+                data-account3="{{ op.account_3.id|default_if_none:'' }}"
+                data-value3="{{ op.value_3|default_if_none:''|unlocalize }}"
+                data-notes="{{ op.notes|default_if_none:'' }}">
+            ✎
+        </button>
+        <form method="post" style="display:inline;" onsubmit="return confirm('Удалить операцию?');">
+            {% csrf_token %}
+            <input type="hidden" name="delete_id" value="{{ op.id }}">
+            <button type="submit" class="btn btn-danger btn-sm">✕</button>
+        </form>
+    </td>
+</tr>
+{% endfor %}

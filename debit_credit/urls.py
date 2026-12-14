@@ -22,4 +22,5 @@ from finance import views
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.dashboard, name='dashboard'),
+    path('operations/load-more/', views.load_more_operations, name='load_more_operations'), # <-- Добавили
 ]
