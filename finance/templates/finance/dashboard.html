@@ -37,6 +37,16 @@
         td.expense { color: #dc2626; }
         .empty { color: #888; font-style: italic; }
         .table-wrap { max-height: 500px; overflow-y: auto; border-radius: 6px; }
+        td.actions-cell { vertical-align: middle; padding: 0 10px; min-width: 80px; }
+        .actions-inner { display: flex; gap: 4px; align-items: center; justify-content: flex-start; }
+
+.actions-inner {
+    display: flex;
+    gap: 4px;
+    align-items: center;      /* центрируем кнопки между собой по вертикали */
+    height: 100%;             /* растягиваем на всю высоту td */
+    min-height: 40px;         /* минимальная высота для одной строки */
+}
         
         /* Стили для модального окна */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
@@ -51,13 +61,14 @@
         .btn-danger { background: #dc2626; color: #fff; }
         .btn-sm { padding: 4px 8px; font-size: 12px; }
         .btn-secondary { background: #eee; color: #333; }
-        .actions-cell { display: flex; gap: 4px; }
         .errorlist { color: #dc2626; font-size: 12px; list-style: none; padding: 0; margin: 4px 0; }
     </style>
 </head>
 <body>
     <header>
         <h1>Дашборд</h1>
+        <a href="{% url 'all_operations' %}" class="nav-link">Все операции →</a>
+        &nbsp;|&nbsp;
         <a href="/admin/" class="nav-link">Админка →</a>
     </header>
 

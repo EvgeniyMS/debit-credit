@@ -21,27 +21,29 @@
     <td class="num {% if op.sum < 0 %}neg{% else %}pos{% endif %}">{{ op.sum|floatformat:"2g" }}</td>
     <td style="font-size: 13px; color: #555; max-width: 200px;">{{ op.notes|default_if_none:"" }}</td>
     <td class="actions-cell">
-        <button class="btn btn-secondary btn-sm edit-btn" 
-                data-id="{{ op.id }}"
-                data-date="{{ op.date|date:'Y-m-d' }}"
-                data-category="{{ op.category.id }}"
-                data-details="{{ op.details.id }}"
-                data-account="{{ op.account.id }}"
-                data-value="{{ op.value|unlocalize }}"
-                data-account1="{{ op.account_1.id|default_if_none:'' }}"
-                data-value1="{{ op.value_1|default_if_none:''|unlocalize }}"
-                data-account2="{{ op.account_2.id|default_if_none:'' }}"
-                data-value2="{{ op.value_2|default_if_none:''|unlocalize }}"
-                data-account3="{{ op.account_3.id|default_if_none:'' }}"
-                data-value3="{{ op.value_3|default_if_none:''|unlocalize }}"
-                data-notes="{{ op.notes|default_if_none:'' }}">
-            ✎
-        </button>
-        <form method="post" style="display:inline;" onsubmit="return confirm('Удалить операцию?');">
-            {% csrf_token %}
-            <input type="hidden" name="delete_id" value="{{ op.id }}">
-            <button type="submit" class="btn btn-danger btn-sm">✕</button>
-        </form>
+        <div class="actions-inner">
+            <button class="btn btn-secondary btn-sm edit-btn" 
+                    data-id="{{ op.id }}"
+                    data-date="{{ op.date|date:'Y-m-d' }}"
+                    data-category="{{ op.category.id }}"
+                    data-details="{{ op.details.id }}"
+                    data-account="{{ op.account.id }}"
+                    data-value="{{ op.value|unlocalize }}"
+                    data-account1="{{ op.account_1.id|default_if_none:'' }}"
+                    data-value1="{{ op.value_1|default_if_none:''|unlocalize }}"
+                    data-account2="{{ op.account_2.id|default_if_none:'' }}"
+                    data-value2="{{ op.value_2|default_if_none:''|unlocalize }}"
+                    data-account3="{{ op.account_3.id|default_if_none:'' }}"
+                    data-value3="{{ op.value_3|default_if_none:''|unlocalize }}"
+                    data-notes="{{ op.notes|default_if_none:'' }}">
+                ✎
+            </button>
+            <form method="post" style="display:inline;" onsubmit="return confirm('Удалить операцию?');">
+                {% csrf_token %}
+                <input type="hidden" name="delete_id" value="{{ op.id }}">
+                <button type="submit" class="btn btn-danger btn-sm">✕</button>
+            </form>
+        </div>
     </td>
 </tr>
 {% endfor %}

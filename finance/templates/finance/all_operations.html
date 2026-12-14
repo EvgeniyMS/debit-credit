@@ -1,0 +1,275 @@
+{% load l10n %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Все операции · Финансы</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 20px; background: #f5f6f8; color: #222; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        h1 { margin: 0; font-size: 24px; }
+        .nav-link { color: #0066cc; text-decoration: none; font-weight: 500; }
+        .nav-link:hover { text-decoration: underline; }
+        section { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        h2 { margin: 0 0 16px; font-size: 18px; }
+        .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+        .filters .form-group { display: flex; flex-direction: column; }
+        .filters label { font-size: 12px; color: #555; margin-bottom: 4px; }
+        .filters input, .filters select { padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        .filters .btn { padding: 8px 16px; }
+        .btn-primary { background: #0066cc; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-secondary { background: #eee; color: #333; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-danger { background: #dc2626; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-sm { padding: 4px 8px; font-size: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eef0f2; }
+        th { background: #f9fafb; font-weight: 600; font-size: 13px; color: #555; }
+        td.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .pos { color: #059669; }
+        .neg { color: #dc2626; }
+        .empty { color: #888; font-style: italic; }
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 16px; }
+        .pagination a, .pagination span { padding: 6px 12px; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #333; }
+        .pagination .current { background: #0066cc; color: #fff; border-color: #0066cc; }
+        .pagination .disabled { color: #bbb; }
+        .actions-cell { vertical-align: middle; }
+        .actions-inner { display: flex; gap: 4px; align-items: center; }
+        .filters-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: #fff; padding: 20px; border-radius: 8px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+        .form-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .form-group { flex: 1; display: flex; flex-direction: column; }
+        .form-group label { font-size: 12px; color: #555; margin-bottom: 4px; }
+        .form-group input, .form-group select, .form-group textarea { padding: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; width: 100%; }
+        .errorlist { color: #dc2626; font-size: 12px; list-style: none; padding: 0; margin: 4px 0; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Все операции</h1>
+        <div>
+            <a href="{% url 'dashboard' %}" class="nav-link">← На дашборд</a>
+            &nbsp;|&nbsp;
+            <a href="/admin/" class="nav-link">Админка →</a>
+        </div>
+    </header>
+
+    <section>
+        <h2>Фильтры</h2>
+        <form method="get" class="filters">
+            <div class="form-group">
+                <label>С даты</label>
+                <input type="date" name="date_from" value="{{ filters.date_from }}">
+            </div>
+            <div class="form-group">
+                <label>По дату</label>
+                <input type="date" name="date_to" value="{{ filters.date_to }}">
+            </div>
+            <div class="form-group">
+                <label>Категория</label>
+                <select name="category">
+                    <option value="">— все —</option>
+                    {% for c in categories %}
+                        <option value="{{ c.id }}" {% if filters.category|stringformat:"s" == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Детали</label>
+                <select name="details">
+                    <option value="">— все —</option>
+                    {% for d in details_all %}
+                        <option value="{{ d.id }}" {% if filters.details|stringformat:"s" == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Счёт</label>
+                <select name="account">
+                    <option value="">— все —</option>
+                    {% for a in accounts_all %}
+                        <option value="{{ a.id }}" {% if filters.account|stringformat:"s" == a.id|stringformat:"s" %}selected{% endif %}>{{ a.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Поиск по примечанию</label>
+                <input type="text" name="search" value="{{ filters.search }}" placeholder="подстрока...">
+            </div>
+            <button type="submit" class="btn btn-primary">Применить</button>
+            <a href="{% url 'all_operations' %}" class="btn btn-secondary" style="text-decoration:none;">Сбросить</a>
+        </form>
+    </section>
+
+    <section>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h2 style="margin: 0;">Найдено: {{ page_obj.paginator.count }}</h2>
+            <button class="btn btn-primary" onclick="openModal()">+ Добавить</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Дата</th>
+                    <th>Категория</th>
+                    <th>Детали</th>
+                    <th>Счета и суммы</th>
+                    <th class="num">Итог (₽)</th>
+                    <th>Примечание</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for op in page_obj %}
+                <tr>
+                    <td>{{ op.date|date:"Y-m-d" }}</td>
+                    <td>{{ op.category.name }}</td>
+                    <td>{{ op.details.name }}</td>
+                    <td style="font-size: 13px; line-height: 1.4;">
+                        <div>{{ op.account.name }}: <span class="{% if op.value < 0 %}neg{% else %}pos{% endif %}">{{ op.value|floatformat:"2g" }}</span></div>
+                        {% if op.account_1 %}<div>{{ op.account_1.name }}: <span class="{% if op.value_1 < 0 %}neg{% else %}pos{% endif %}">{{ op.value_1|floatformat:"2g" }}</span></div>{% endif %}
+                        {% if op.account_2 %}<div>{{ op.account_2.name }}: <span class="{% if op.value_2 < 0 %}neg{% else %}pos{% endif %}">{{ op.value_2|floatformat:"2g" }}</span></div>{% endif %}
+                        {% if op.account_3 %}<div>{{ op.account_3.name }}: <span class="{% if op.value_3 < 0 %}neg{% else %}pos{% endif %}">{{ op.value_3|floatformat:"2g" }}</span></div>{% endif %}
+                    </td>
+                    <td class="num {% if op.sum < 0 %}neg{% else %}pos{% endif %}">{{ op.sum|floatformat:"2g" }}</td>
+                    <td style="font-size: 13px; color: #555; max-width: 200px;">{{ op.notes|default_if_none:"" }}</td>
+                    <td class="actions-cell">
+                        <div class="actions-inner">
+                            <button class="btn btn-secondary btn-sm edit-btn" 
+                                    data-id="{{ op.id }}"
+                                    data-date="{{ op.date|date:'Y-m-d' }}"
+                                    data-category="{{ op.category.id }}"
+                                    data-details="{{ op.details.id }}"
+                                    data-account="{{ op.account.id }}"
+                                    data-value="{{ op.value|unlocalize }}"
+                                    data-account1="{{ op.account_1.id|default_if_none:'' }}"
+                                    data-value1="{{ op.value_1|default_if_none:''|unlocalize }}"
+                                    data-account2="{{ op.account_2.id|default_if_none:'' }}"
+                                    data-value2="{{ op.value_2|default_if_none:''|unlocalize }}"
+                                    data-account3="{{ op.account_3.id|default_if_none:'' }}"
+                                    data-value3="{{ op.value_3|default_if_none:''|unlocalize }}"
+                                    data-notes="{{ op.notes|default_if_none:'' }}">
+                                ✎
+                            </button>
+                            <form method="post" style="display:inline;" onsubmit="return confirm('Удалить операцию?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="delete_id" value="{{ op.id }}">
+                                <button type="submit" class="btn btn-danger btn-sm">✕</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="empty">Нет операций по заданным фильтрам.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?{% if query_params %}{{ query_params }}&{% endif %}page=1">« Первая</a>
+                <a href="?{% if query_params %}{{ query_params }}&{% endif %}page={{ page_obj.previous_page_number }}">‹ Назад</a>
+            {% else %}
+                <span class="disabled">« Первая</span>
+                <span class="disabled">‹ Назад</span>
+            {% endif %}
+
+            <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+
+            {% if page_obj.has_next %}
+                <a href="?{% if query_params %}{{ query_params }}&{% endif %}page={{ page_obj.next_page_number }}">Вперёд ›</a>
+                <a href="?{% if query_params %}{{ query_params }}&{% endif %}page={{ page_obj.paginator.num_pages }}">Последняя »</a>
+            {% else %}
+                <span class="disabled">Вперёд ›</span>
+                <span class="disabled">Последняя »</span>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Модальное окно (то же, что на дашборде) -->
+    <div class="modal-overlay" id="operationModal">
+        <div class="modal-content">
+            <h2 id="modalTitle" style="margin-top:0;">Новая операция</h2>
+            <form method="post" id="operationForm">
+                {% csrf_token %}
+                <input type="hidden" name="operation_id" id="operationId" value="">
+                <div class="form-row">
+                    <div class="form-group"><label>Дата</label>{{ form.date }}</div>
+                    <div class="form-group"><label>Категория</label>{{ form.category }}</div>
+                    <div class="form-group"><label>Детали</label>{{ form.details }}</div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Основной счет</label>{{ form.account }}</div>
+                    <div class="form-group"><label>Сумма (₽)</label>{{ form.value }}</div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Доп. счет 1</label>{{ form.account_1 }}</div>
+                    <div class="form-group"><label>Сумма 1 (₽)</label>{{ form.value_1 }}</div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Доп. счет 2</label>{{ form.account_2 }}</div>
+                    <div class="form-group"><label>Сумма 2 (₽)</label>{{ form.value_2 }}</div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Доп. счет 3</label>{{ form.account_3 }}</div>
+                    <div class="form-group"><label>Сумма 3 (₽)</label>{{ form.value_3 }}</div>
+                </div>
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label>Примечание</label>{{ form.notes }}
+                </div>
+                {% if form.errors %}
+                    <div style="color: #dc2626; margin-bottom: 10px;">
+                        <strong>Ошибки:</strong>
+                        <ul class="errorlist">
+                            {% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+                            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('operationModal');
+        const form = document.getElementById('operationForm');
+        function openModal() {
+            document.getElementById('modalTitle').innerText = 'Новая операция';
+            form.reset();
+            document.getElementById('operationId').value = '';
+            modal.classList.add('active');
+        }
+        function closeModal() { modal.classList.remove('active'); }
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.edit-btn');
+            if (!btn) return;
+            document.getElementById('modalTitle').innerText = 'Редактирование операции';
+            document.getElementById('operationId').value = btn.dataset.id;
+            form.querySelector('[name="date"]').value = btn.dataset.date;
+            form.querySelector('[name="category"]').value = btn.dataset.category;
+            form.querySelector('[name="details"]').value = btn.dataset.details;
+            form.querySelector('[name="account"]').value = btn.dataset.account;
+            form.querySelector('[name="value"]').value = btn.dataset.value;
+            form.querySelector('[name="account_1"]').value = btn.dataset.account1;
+            form.querySelector('[name="value_1"]').value = btn.dataset.value1;
+            form.querySelector('[name="account_2"]').value = btn.dataset.account2;
+            form.querySelector('[name="value_2"]').value = btn.dataset.value2;
+            form.querySelector('[name="account_3"]').value = btn.dataset.account3;
+            form.querySelector('[name="value_3"]').value = btn.dataset.value3;
+            form.querySelector('[name="notes"]').value = btn.dataset.notes;
+            modal.classList.add('active');
+        });
+        {% if form.errors %}
+            modal.classList.add('active');
+        {% endif %}
+    </script>
+</body>
+</html>
