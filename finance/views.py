@@ -195,8 +195,10 @@ def fmt_money(v):
         s = f"{v:,.2f}".replace(",", "\u00a0").replace(".", ",")
     return f"{s}р."
 
-
 def pivot_report(request):
+    from decimal import Decimal
+    import datetime
+
     with connection.cursor() as cursor:
         # Все доступные годы
         cursor.execute(
@@ -205,14 +207,13 @@ def pivot_report(request):
         )
         years = [r[0] for r in cursor.fetchall()]
 
-        # Выбранный год (из GET, иначе текущий/последний доступный)
+        # Выбранный год
         raw_year = request.GET.get('year')
         if raw_year and raw_year.isdigit():
             selected_year = int(raw_year)
         elif years:
             selected_year = years[0]
         else:
-            import datetime
             selected_year = datetime.date.today().year
 
         # Агрегация по месяцу, категории и детали
@@ -231,32 +232,25 @@ def pivot_report(request):
         """, [selected_year])
         raw_rows = cursor.fetchall()
 
-    # Собираем дерево: category_id -> {name, months: [12], details: {details_id -> ...}}
+    # Собираем дерево: category_id -> {name, months, details}
     categories = {}
     for m, cid, cname, did, dname, total in raw_rows:
         cat = categories.setdefault(cid, {
             'id': cid,
             'name': cname,
-            'months': [0] * 12,
+            'months': [Decimal(0)] * 12,
             'details': {},
         })
         det = cat['details'].setdefault(did, {
             'id': did,
             'name': dname,
-            'months': [0] * 12,
+            'months': [Decimal(0)] * 12,
         })
-        # Decimal + Decimal; начинаем с int 0, поэтому приведём к Decimal
-        from decimal import Decimal
         val = total if isinstance(total, Decimal) else Decimal(str(total))
         det['months'][m - 1] += val
         cat['months'][m - 1] += val
 
-    # Преобразуем в список строк, отбрасывая строки, где все месяцы = 0
     pivot_categories = []
-    col_totals = [0] * 12
-    grand_total = 0
-
-    from decimal import Decimal
     col_totals = [Decimal(0)] * 12
     grand_total = Decimal(0)
 
@@ -276,11 +270,12 @@ def pivot_report(request):
                 'total': fmt_money(row_total),
                 'is_negative': row_total < 0,
             })
+
         if not detail_rows and all(v == 0 for v in cat['months']):
             continue
+
         cat_total = sum(cat['months'], Decimal(0))
         cat_formatted = [fmt_money(v) for v in cat['months']]
-        # Обновляем итоги по столбцам и общий
         for i, v in enumerate(cat['months']):
             col_totals[i] += v
         grand_total += cat_total
@@ -294,13 +289,13 @@ def pivot_report(request):
             'details': detail_rows,
         })
 
-        context = {
-            'years': years or [selected_year],
-            'selected_year': selected_year,
-            'month_names': MONTH_NAMES,
-            'categories': pivot_categories,
-            'col_totals': [{'text': fmt_money(v), 'neg': v < 0} for v in col_totals],
-            'grand_total': fmt_money(grand_total),
-            'grand_total_neg': grand_total < 0,
-        }
-        return render(request, 'finance/pivot.html', context)
+    context = {
+        'years': years or [selected_year],
+        'selected_year': selected_year,
+        'month_names': MONTH_NAMES,
+        'categories': pivot_categories,
+        'col_totals': [{'text': fmt_money(v), 'neg': v < 0} for v in col_totals],
+        'grand_total': fmt_money(grand_total),
+        'grand_total_neg': grand_total < 0,
+    }
+    return render(request, 'finance/pivot.html', context)
