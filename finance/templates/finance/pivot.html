@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Сводная таблица · {{ selected_year }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0; padding: 20px; background: #f5f6f8; color: #222;
+        }
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+        }
+        h1 { margin: 0; font-size: 22px; }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link { color: #0066cc; text-decoration: none; font-weight: 500; }
+        .nav-link:hover { text-decoration: underline; }
+        .year-select {
+            padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px;
+            font-size: 14px; background: #fff;
+        }
+        .pivot-wrap {
+            background: #fff; border-radius: 8px; padding: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            overflow-x: auto; max-height: calc(100vh - 120px); overflow-y: auto;
+        }
+        table {
+            border-collapse: collapse; width: 100%; font-size: 13px;
+            font-variant-numeric: tabular-nums;
+        }
+        th, td {
+            padding: 5px 8px; border-bottom: 1px solid #eef0f2;
+            white-space: nowrap;
+        }
+        thead th {
+            background: #f3f5f8; font-weight: 600; color: #333;
+            position: sticky; top: 0; z-index: 3;
+        }
+        th.col-month, td.col-month { text-align: right; min-width: 76px; }
+        th.col-total, td.col-total {
+            text-align: right; min-width: 92px; font-weight: 600;
+            border-left: 1px solid #e2e6ec;
+        }
+        /* Первая колонка (названия) закреплена слева */
+        th.col-name, td.col-name {
+            position: sticky; left: 0; background: #fff; z-index: 2;
+            min-width: 200px; max-width: 280px; overflow: hidden; text-overflow: ellipsis;
+        }
+        thead th.col-name { background: #f3f5f8; z-index: 4; }
+        td.col-name.cat {
+            font-weight: 600; background: #fafbfc;
+        }
+        td.col-name.det {
+            padding-left: 28px; color: #444;
+        }
+        .toggle {
+            display: inline-block; width: 14px; cursor: pointer;
+            user-select: none; color: #666; margin-right: 2px;
+        }
+        .neg { color: #dc2626; }
+        .pos { color: #222; }
+        tfoot td {
+            background: #f3f5f8; font-weight: 700; border-top: 2px solid #d5dbe3;
+            position: sticky; bottom: 0; z-index: 3;
+        }
+        tfoot td.col-name { background: #f3f5f8; z-index: 4; }
+        .hidden-details { display: none; }
+        .empty { color: #888; font-style: italic; padding: 20px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Сводная таблица за {{ selected_year }} год</h1>
+        <div class="nav-links">
+            <form method="get" style="display:inline;">
+                <select name="year" class="year-select" onchange="this.form.submit()">
+                    {% for y in years %}
+                        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <a href="{% url 'dashboard' %}" class="nav-link">← Дашборд</a>
+            <a href="/admin/" class="nav-link">Админка →</a>
+        </div>
+    </header>
+
+    <div class="pivot-wrap">
+        {% if categories %}
+        <table>
+            <thead>
+                <tr>
+                    <th class="col-name">Категория / Деталь</th>
+                    {% for m in month_names %}
+                        <th class="col-month">{{ m }}</th>
+                    {% endfor %}
+                    <th class="col-total">Итого</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in categories %}
+                    <tr class="cat-row" data-cat="{{ cat.id }}">
+                        <td class="col-name cat">
+                            <span class="toggle" onclick="toggleCat({{ cat.id }})">▼</span>{{ cat.name }}
+                        </td>
+                        {% for cell in cat.cells %}
+                            <td class="col-month {% if cell and cell.0 == '-' %}neg{% endif %}">{{ cell }}</td>
+                        {% endfor %}
+                        <td class="col-total {% if cat.is_negative %}neg{% else %}pos{% endif %}">{{ cat.total }}</td>
+                    </tr>
+                    {% for det in cat.details %}
+                        <tr class="det-row det-cat-{{ cat.id }}">
+                            <td class="col-name det">{{ det.name }}</td>
+                            {% for cell in det.cells %}
+                                <td class="col-month {% if cell and cell.0 == '-' %}neg{% endif %}">{{ cell }}</td>
+                            {% endfor %}
+                            <td class="col-total {% if det.is_negative %}neg{% else %}pos{% endif %}">{{ det.total }}</td>
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td class="col-name">Итого по месяцам</td>
+                    {% for ct in col_totals %}
+                        <td class="col-month {% if ct.neg %}neg{% endif %}">{{ ct.text }}</td>
+                    {% endfor %}
+                    <td class="col-total {% if grand_total_neg %}neg{% else %}pos{% endif %}">{{ grand_total }}</td>
+                </tr>
+            </tfoot>        </table>
+        {% else %}
+            <p class="empty">За {{ selected_year }} год операций нет.</p>
+        {% endif %}
+    </div>
+
+    <script>
+        function toggleCat(catId) {
+            const rows = document.querySelectorAll('.det-cat-' + catId);
+            if (!rows.length) return;
+            const isHidden = rows[0].classList.contains('hidden-details');
+            rows.forEach(r => r.classList.toggle('hidden-details', !isHidden));
+            const toggle = document.querySelector(`.cat-row[data-cat="${catId}"] .toggle`);
+            if (toggle) toggle.textContent = isHidden ? '▼' : '▶';
+        }
+    </script>
+</body>
+</html>

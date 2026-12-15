@@ -178,3 +178,129 @@ def all_operations(request):
         'query_params': query_params.urlencode(),
     }
     return render(request, 'finance/all_operations.html', context)
+
+from django.db import connection
+from django.shortcuts import render
+
+MONTH_NAMES = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
+
+def fmt_money(v):
+    """Формат как в Excel: 127 298р., -2 700р., пусто для 0."""
+    if v is None or v == 0:
+        return ''
+    # Если копейки нулевые — выводим целое, иначе 2 знака
+    if v == v.to_integral_value():
+        s = f"{int(v):,}".replace(",", "\u00a0")
+    else:
+        s = f"{v:,.2f}".replace(",", "\u00a0").replace(".", ",")
+    return f"{s}р."
+
+
+def pivot_report(request):
+    with connection.cursor() as cursor:
+        # Все доступные годы
+        cursor.execute(
+            "SELECT DISTINCT EXTRACT(YEAR FROM date)::int "
+            "FROM operations ORDER BY 1 DESC"
+        )
+        years = [r[0] for r in cursor.fetchall()]
+
+        # Выбранный год (из GET, иначе текущий/последний доступный)
+        raw_year = request.GET.get('year')
+        if raw_year and raw_year.isdigit():
+            selected_year = int(raw_year)
+        elif years:
+            selected_year = years[0]
+        else:
+            import datetime
+            selected_year = datetime.date.today().year
+
+        # Агрегация по месяцу, категории и детали
+        cursor.execute("""
+            SELECT
+                EXTRACT(MONTH FROM o.date)::int AS m,
+                c.id, c.name,
+                d.id, d.name,
+                SUM(o.sum) AS total
+            FROM operations o
+            JOIN category c ON c.id = o.category_id
+            JOIN details  d ON d.id = o.details_id
+            WHERE EXTRACT(YEAR FROM o.date)::int = %s
+            GROUP BY m, c.id, c.name, d.id, d.name
+            ORDER BY c.id, d.id
+        """, [selected_year])
+        raw_rows = cursor.fetchall()
+
+    # Собираем дерево: category_id -> {name, months: [12], details: {details_id -> ...}}
+    categories = {}
+    for m, cid, cname, did, dname, total in raw_rows:
+        cat = categories.setdefault(cid, {
+            'id': cid,
+            'name': cname,
+            'months': [0] * 12,
+            'details': {},
+        })
+        det = cat['details'].setdefault(did, {
+            'id': did,
+            'name': dname,
+            'months': [0] * 12,
+        })
+        # Decimal + Decimal; начинаем с int 0, поэтому приведём к Decimal
+        from decimal import Decimal
+        val = total if isinstance(total, Decimal) else Decimal(str(total))
+        det['months'][m - 1] += val
+        cat['months'][m - 1] += val
+
+    # Преобразуем в список строк, отбрасывая строки, где все месяцы = 0
+    pivot_categories = []
+    col_totals = [0] * 12
+    grand_total = 0
+
+    from decimal import Decimal
+    col_totals = [Decimal(0)] * 12
+    grand_total = Decimal(0)
+
+    for cid in sorted(categories.keys()):
+        cat = categories[cid]
+        detail_rows = []
+        for did in sorted(cat['details'].keys()):
+            det = cat['details'][did]
+            if all(v == 0 for v in det['months']):
+                continue
+            formatted = [fmt_money(v) for v in det['months']]
+            row_total = sum(det['months'], Decimal(0))
+            detail_rows.append({
+                'id': did,
+                'name': det['name'],
+                'cells': formatted,
+                'total': fmt_money(row_total),
+                'is_negative': row_total < 0,
+            })
+        if not detail_rows and all(v == 0 for v in cat['months']):
+            continue
+        cat_total = sum(cat['months'], Decimal(0))
+        cat_formatted = [fmt_money(v) for v in cat['months']]
+        # Обновляем итоги по столбцам и общий
+        for i, v in enumerate(cat['months']):
+            col_totals[i] += v
+        grand_total += cat_total
+
+        pivot_categories.append({
+            'id': cid,
+            'name': cat['name'],
+            'cells': cat_formatted,
+            'total': fmt_money(cat_total),
+            'is_negative': cat_total < 0,
+            'details': detail_rows,
+        })
+
+        context = {
+            'years': years or [selected_year],
+            'selected_year': selected_year,
+            'month_names': MONTH_NAMES,
+            'categories': pivot_categories,
+            'col_totals': [{'text': fmt_money(v), 'neg': v < 0} for v in col_totals],
+            'grand_total': fmt_money(grand_total),
+            'grand_total_neg': grand_total < 0,
+        }
+        return render(request, 'finance/pivot.html', context)

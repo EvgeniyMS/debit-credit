@@ -24,4 +24,5 @@ urlpatterns = [
     path('', views.dashboard, name='dashboard'),
     path('operations/', views.all_operations, name='all_operations'),
     path('operations/load-more/', views.load_more_operations, name='load_more_operations'),
+    path('reports/pivot/', views.pivot_report, name='pivot_report'),
 ]
