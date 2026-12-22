@@ -101,6 +101,47 @@
             </div>
             <button type="submit" class="btn btn-primary">Применить</button>
             <a href="{% url 'all_operations' %}" class="btn btn-secondary" style="text-decoration:none;">Сбросить</a>
+            
+            <!-- Кнопки экспорта: передаём те же GET-параметры, что и фильтры -->
+            <a href="{% url 'export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-secondary">↓ CSV</a>
+            <a href="{% url 'export_xlsx' %}?{{ request.GET.urlencode }}" class="btn btn-secondary">↓ Excel</a>
+
+            <button type="button" class="btn btn-secondary" id="backup-btn" onclick="doBackup()">
+                💾 Сохранить дамп БД
+            </button>
+
+            <script>
+            function doBackup() {
+                const btn = document.getElementById('backup-btn');
+                const old = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Сохраняю…';
+
+                // Берём CSRF из cookie (Django по умолчанию кладёт csrftoken в cookie)
+                const csrftoken = document.cookie.split('; ')
+                    .find(row => row.startsWith('csrftoken='))
+                    ?.split('=')[1];
+
+                fetch("{% url 'create_db_backup' %}", {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken || '' },
+                })
+                .then(r => r.json().then(data => ({ status: r.status, data })))
+                .then(({ status, data }) => {
+                    if (data.ok) {
+                        alert(`Дамп создан:\n${data.file}\nРазмер: ${data.size_bytes} байт` +
+                            (data.removed_old.length ? `\nУдалено старых: ${data.removed_old.length}` : ''));
+                    } else {
+                        alert(`Ошибка: ${data.error}\n${data.stderr || ''}`);
+                    }
+                })
+                .catch(err => alert('Ошибка сети: ' + err))
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.textContent = old;
+                });
+            }
+            </script>
         </form>
     </section>
 

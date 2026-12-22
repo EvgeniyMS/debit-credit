@@ -153,3 +153,8 @@ REST_FRAMEWORK = {
 
 # Только для локальной разработки. Позже сузить до конкретных origin'ов.
 CORS_ALLOW_ALL_ORIGINS = True
+
+import os
+
+DB_BACKUP_DIR = os.environ.get('DB_BACKUP_DIR', str(BASE_DIR / 'backups'))
+DB_BACKUP_KEEP = int(os.environ.get('DB_BACKUP_KEEP', '10'))

@@ -18,6 +18,9 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from finance import views
+# from finance import views as finance_views
+from finance import export as finance_export
+from finance import backup as finance_backup
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -26,4 +29,7 @@ urlpatterns = [
     path('operations/load-more/', views.load_more_operations, name='load_more_operations'),
     path('reports/pivot/', views.pivot_report, name='pivot_report'),
     path('api/', include('finance.api_urls')),
+    path('operations/export/csv/', finance_export.export_csv, name='export_csv'),
+    path('operations/export/xlsx/', finance_export.export_xlsx, name='export_xlsx'),
+    path('operations/backup/', finance_backup.create_db_backup, name='create_db_backup'),    
 ]
