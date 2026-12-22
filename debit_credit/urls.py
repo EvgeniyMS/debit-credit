@@ -16,7 +16,7 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
 from finance import views
 
 urlpatterns = [
@@ -25,4 +25,5 @@ urlpatterns = [
     path('operations/', views.all_operations, name='all_operations'),
     path('operations/load-more/', views.load_more_operations, name='load_more_operations'),
     path('reports/pivot/', views.pivot_report, name='pivot_report'),
+    path('api/', include('finance.api_urls')),
 ]
